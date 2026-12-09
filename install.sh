@@ -80,10 +80,10 @@ BOOT_DTB=$(awk -v want="$LABEL" -v ov="$OV" "$entry_awk"'
 	}' "$EXT")
 
 case "$compat" in
-	*p3448-0003*)
+	*p3448-0000*)
 		BOARD=nano
 		DTS=dt/nano/tegra210-p3448-0003-ov5647-overlay.dts
-		BASE=${BOOT_DTB:-/boot/tegra210-p3448-0003-p3542-0000.dtb}
+		BASE=${BOOT_DTB:-/boot/tegra210-p3448-0000-p3449-0000-b00.dtb}
 		grep -q "R32" /etc/nv_tegra_release || { echo "ERROR: L4T R32.x expected on Nano" >&2; exit 1; }
 		;;
 	*p3668*)
