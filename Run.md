@@ -42,3 +42,10 @@ sudo make install
 sudo ldconfig
 
 Verification: Run python3 -c "import jetson.inference, jetson.utils; print('Ready')" and confirm it prints Ready without errors, then run python3 ~/describe_items.py to launch your kid-friendly camera detector.
+
+cd ~/Downloads/jetson-inference
+rm -rf utils build
+git -c http.sslVerify=false clone https://github.com/dusty-nv/jetson-utils.git utils
+mkdir build && cd build
+cmake -DENABLE_NVMM=OFF ../
+make -j$(nproc) && sudo make install && sudo ldconfig
