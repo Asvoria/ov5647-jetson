@@ -87,3 +87,63 @@ sudo ldconfig
 
    (When the blue model-downloader menu pops up during cmake, press Esc or select Cancel.)
    Verification: Run python3 -c "import jetson.inference; net = jetson.inference.poseNet('resnet18-body'); print('PoseNet Ready')" and confirm it prints PoseNet Ready (the first run takes ~1–2 minutes to compile the TensorRT .engine file).
+
+describe_items.py isn't a built-in script inside jetson-inference—it's the custom Python script we wrote earlier, so it only exists if you save it to your home directory (~/describe_items.py).
+Create the file now and run it against your SSD-Mobilenet-v2 model and OV5647 camera:
+ * Create ~/describe_items.py from your terminal
+   Run this single block to write the complete script directly into ~/describe_items.py:
+   cat << 'EOF' > ~/describe_items.py
+import jetson.inference
+import jetson.utils
+
+net = jetson.inference.detectNet("ssd-mobilenet-v2", threshold=0.5)
+camera = jetson.utils.videoSource("csi://0")
+display = jetson.utils.videoOutput("display://0")
+
+descriptions = {
+    "person": "a human friend",
+    "cup": "a drinking cup",
+    "bottle": "a water bottle",
+    "cell phone": "a smartphone",
+    "book": "a storybook",
+    "teddy bear": "a cuddly teddy bear",
+    "cat": "a furry cat",
+    "dog": "a friendly dog",
+    "banana": "a yellow banana",
+    "apple": "a crunchy apple",
+    "car": "a toy or real car",
+    "chair": "a chair to sit on",
+}
+
+last_announced = set()
+
+while display.IsStreaming():
+    img = camera.Capture()
+    detections = net.Detect(img)
+
+    currently_visible = set()
+    for d in detections:
+        label = net.GetClassDesc(d.ClassID)
+        score = int(d.Confidence * 100)
+        currently_visible.add(label)
+
+        if label not in last_announced:
+            desc = descriptions.get(label, f"a {label}")
+            print(f"I see {desc}! ({score}% sure)")
+
+    last_announced = currently_visible
+    display.Render(img)
+    display.SetStatus("Offline Object Detector | Hold an item in front of the camera!")
+EOF
+
+   Verification: Run ls -la ~/describe_items.py and confirm the file is created (~1.1 KB).
+ * Verify your SSD-Mobilenet-v2 model folder is in place
+   Confirm the pre-trained model files exist where jetson-inference expects them:
+   ls -la /usr/local/bin/networks/SSD-Mobilenet-v2 ~/Downloads/jetson-inference/data/networks/SSD-Mobilenet-v2
+
+   Verification: At least one of those folders lists ssd_mobilenet_v2_coco.uff and ssd_coco_labels.txt. (If neither exists yet, extract SSD-Mobilenet-v2.tar.gz into /usr/local/bin/networks/ with sudo tar -xzvf ~/Downloads/SSD-Mobilenet-v2.tar.gz -C /usr/local/bin/networks/.)
+ * Run the object detector
+   Launch the script from your Jetson desktop terminal (not over SSH without -X, so display://0 opens on your monitor):
+   python3 ~/describe_items.py
+
+   Verification: The first launch takes ~1–2 minutes while TensorRT builds the .engine cache file, then opens the live OV5647 video window and prints I see ...! in the terminal when you hold an object in front of the lens.
