@@ -49,3 +49,41 @@ git -c http.sslVerify=false clone https://github.com/dusty-nv/jetson-utils.git u
 mkdir build && cd build
 cmake -DENABLE_NVMM=OFF ../
 make -j$(nproc) && sudo make install && sudo ldconfig
+
+Now that your Jetson Nano is connected to the internet, you can pull the trt_pose submodule and pre-trained Pose-ResNet18-Body model directly from the terminal without transferring files from Windows.
+ * Restore poseNet source files (if you moved them earlier)
+   Move poseNet.cpp, poseNet.h, and PyPoseNet back into the jetson-inference source folders:
+   cd ~/Downloads/jetson-inference
+mv ~/pose_backup/poseNet.* c/ 2>/dev/null || true
+mv ~/pose_backup/PyPoseNet.* python/bindings/ 2>/dev/null || true
+
+   Verification: Run ls c/poseNet.cpp and confirm it prints c/poseNet.cpp.
+ * Clone the trt_pose submodule into c/pose/trt_pose
+   Clone NVIDIA-AI-IOT/trt_pose directly into c/pose/trt_pose so poseNet.cpp finds connect_parts.hpp (using -c http.sslVerify=false to avoid Ubuntu 18.04 SSL certificate issues):
+   cd ~/Downloads/jetson-inference
+mkdir -p c/pose
+rm -rf c/pose/trt_pose
+git -c http.sslVerify=false clone https://github.com/NVIDIA-AI-IOT/trt_pose.git c/pose/trt_pose
+
+   Verification: Run find c/pose/trt_pose -name "connect_parts.hpp" and confirm it prints the path to connect_parts.hpp.
+ * Download and extract the Pose-ResNet18-Body model
+   Download the pre-trained model weights into data/networks/ using wget (or use jetson-inference's built-in download-models.sh tool):
+   cd ~/Downloads/jetson-inference/tools
+./download-models.sh Pose-ResNet18-Body
+
+   (If download-models.sh hits an SSL error on Ubuntu 18.04, download and extract it manually with wget:)
+   cd ~/Downloads/jetson-inference/data/networks
+wget --no-check-certificate https://github.com/dusty-nv/jetson-inference/releases/download/v1.0/Pose-ResNet18-Body.tar.gz
+tar -xzvf Pose-ResNet18-Body.tar.gz
+
+   Verification: Run ls ~/Downloads/jetson-inference/data/networks/Pose-ResNet18-Body and confirm the .onnx and .json topology files are listed.
+ * Compile and install jetson-inference with poseNet enabled
+   Re-run CMake and compile the full library:
+   cd ~/Downloads/jetson-inference/build
+cmake -DENABLE_NVMM=OFF ../
+make -j$(nproc)
+sudo make install
+sudo ldconfig
+
+   (When the blue model-downloader menu pops up during cmake, press Esc or select Cancel.)
+   Verification: Run python3 -c "import jetson.inference; net = jetson.inference.poseNet('resnet18-body'); print('PoseNet Ready')" and confirm it prints PoseNet Ready (the first run takes ~1–2 minutes to compile the TensorRT .engine file).
