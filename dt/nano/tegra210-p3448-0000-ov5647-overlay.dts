@@ -294,7 +294,7 @@
 		__overlay__ {
 			devname = "ov5647 7-0036";
 			proc-device-tree =
-				"/proc/device-tree/cami2cmux/i2c@0/rbpcv1_ov5647_a@36";
+				"/proc/device-tree/cam_i2cmux/i2c@0/rbpcv1_ov5647_a@36";
 		};
 	};
 
