@@ -147,3 +147,10 @@ EOF
    python3 ~/describe_items.py
 
    Verification: The first launch takes ~1–2 minutes while TensorRT builds the .engine cache file, then opens the live OV5647 video window and prints I see ...! in the terminal when you hold an object in front of the lens.
+
+sudo sed -i '1i from __future__ import annotations' /usr/lib/python3.6/dist-packages/jetson_utils/types/env.py
+grep -rnE "\b(list|dict|tuple|set)\[" /usr/lib/python3.6/dist-packages/jetson_utils/
+
+for f in $(grep -rlE "\b(list|dict|tuple|set)\[" /usr/lib/python3.6/dist-packages/jetson_utils/); do
+    sudo sed -i '1i from __future__ import annotations' "$f"
+done
