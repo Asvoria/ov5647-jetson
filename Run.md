@@ -154,3 +154,26 @@ grep -rnE "\b(list|dict|tuple|set)\[" /usr/lib/python3.6/dist-packages/jetson_ut
 for f in $(grep -rlE "\b(list|dict|tuple|set)\[" /usr/lib/python3.6/dist-packages/jetson_utils/); do
     sudo sed -i '1i from __future__ import annotations' "$f"
 done
+
+sudo find /usr/lib/python3.6/dist-packages/jetson_utils/ -name "*.py" -exec sed -i '/from __future__ import annotations/d' {} +
+
+sudo python3 - << 'EOF'
+import glob, re
+
+files = (
+    glob.glob("/usr/lib/python3.6/dist-packages/jetson_utils/**/*.py", recursive=True) +
+    glob.glob("/usr/lib/python3.6/dist-packages/jetson/**/*.py", recursive=True)
+)
+
+pattern = re.compile(r'\b(list|dict|tuple|set)\[')
+
+for path in set(files):
+    with open(path, "r") as f:
+        content = f.read()
+    if pattern.search(content):
+        new_content = pattern.sub(lambda m: m.group(1).capitalize() + "[", content)
+        new_content = "from typing import List, Dict, Tuple, Set\n" + new_content
+        with open(path, "w") as f:
+            f.write(new_content)
+        print("Patched:", path)
+EOF
